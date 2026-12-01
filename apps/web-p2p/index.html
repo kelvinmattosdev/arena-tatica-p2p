@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#131b20">
+  <title>Arena Tática P2P</title>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/arena-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="menu">
+    <div id="preview" aria-hidden="true"></div>
+    <header class="mast">
+      <span class="brand">AT<span> / </span>P2P</span>
+      <div class="mast-tools">
+        <span class="network-tag"><i></i>P2P via WebRTC</span>
+        <button type="button" id="fullscreen-menu" class="fullscreen-mobile">Tela cheia</button>
+      </div>
+    </header>
+    <section class="menu-card" aria-labelledby="title">
+      <div class="eyebrow"><i></i> DEATHMATCH MULTIPLAYER</div>
+      <h1 id="title">ARENA<br><strong>TÁTICA</strong></h1>
+      <label class="field">Apelido<input id="nickname" placeholder="Seu nome na arena" required minlength="3" maxlength="20" autocomplete="nickname"></label>
+      <fieldset><legend>Cor do uniforme</legend><div id="palette"></div></fieldset>
+      <div class="menu-actions"><button class="primary" id="create-open">Criar partida <span>↗</span></button><button id="join-open">Entrar na partida <span>→</span></button></div>
+      <button type="button" id="install-app" class="fullscreen-mobile" hidden>Instalar aplicativo</button>
+      <p id="menu-error" class="status" role="status"></p>
+      <p id="fullscreen-menu-status" class="status" role="status"></p>
+    </section>
+    <footer class="menu-footer"><span>ARENA URBANA</span><span>2–4 JOGADORES</span></footer>
+  </main>
+  <dialog id="lobby-dialog">
+    <header><h2 id="dialog-title"></h2><button id="dialog-close" aria-label="Fechar">×</button></header>
+    <form id="create-form">
+      <label class="field">Nome da sala<input id="room-name" minlength="3" maxlength="32" required></label>
+      <label class="field">Capacidade<select id="capacity"><option>2</option><option>3</option><option selected>4</option></select></label>
+      <button class="primary">Criar sala</button>
+    </form>
+    <section id="room-section" hidden>
+      <div class="search-row"><label class="field">Buscar sala<input id="room-search" type="search"></label><button id="refresh">Atualizar</button></div>
+      <div id="rooms"></div>
+    </section>
+    <p class="status" id="lobby-status" role="status"></p>
+  </dialog>
+  <section id="game" hidden aria-label="Partida">
+    <div id="world" tabindex="0" aria-label="Visão da arena"></div>
+    <div id="damage-indicators" aria-hidden="true"></div>
+    <div id="kill-announcement" role="status" aria-atomic="true"></div>
+    <div class="hud-top">
+      <div class="hud-panel match"><span id="phase">Aquecimento</span><strong id="clock"></strong><span id="scores"></span></div>
+      <div class="hud-panel session">
+        <strong id="role"></strong><span id="net-state"></span>
+        <div class="session-actions">
+          <button type="button" id="pause-button">Menu</button>
+          <button type="button" id="fullscreen-game" aria-label="Tela cheia" title="Tela cheia"><span aria-hidden="true">⛶</span></button>
+        </div>
+      </div>
+    </div>
+    <section class="arsenal hud-panel" aria-label="Arsenal">
+      <button class="weapon-active" type="button" data-weapon="rifle" aria-label="Recarregar AK47" title="Recarregar AK47">
+        <span class="weapon-count"><strong id="ammo">30</strong><span class="ammo-divider" aria-hidden="true">/</span><span id="ammo-total" aria-label="Reserva ilimitada">∞</span></span>
+        <span class="weapon-icon" id="weapon-icon" data-hud-icon="rifle"></span>
+        <span id="weapon">AK47</span><span class="weapon-reload" aria-hidden="true">↻</span>
+        <progress class="weapon-ammo-bar" id="ammo-bar" value="30" max="30" aria-label="Munição no carregador"></progress>
+      </button>
+      <div class="weapon-slots" role="group" aria-label="Trocar arma">
+        <button class="weapon-slot" type="button" data-weapon-slot="knife" aria-pressed="false" aria-keyshortcuts="1">
+          <kbd class="weapon-slot-key" aria-hidden="true">1</kbd><span class="weapon-icon" data-hud-icon="knife"></span>
+          <span class="weapon-slot-name">Faca</span><span class="weapon-slot-ammo" aria-hidden="true">—</span>
+        </button>
+        <button class="weapon-slot" type="button" data-weapon-slot="pistol" aria-pressed="false" aria-keyshortcuts="2" aria-label="Pistola Desert Eagle" title="Desert Eagle">
+          <kbd class="weapon-slot-key" aria-hidden="true">2</kbd><span class="weapon-icon" data-hud-icon="pistol"></span>
+          <span class="weapon-slot-name">Pistola</span><span class="weapon-slot-ammo" aria-hidden="true">7</span>
+        </button>
+        <button class="weapon-slot" type="button" data-weapon-slot="rifle" aria-pressed="true" aria-keyshortcuts="3">
+          <kbd class="weapon-slot-key" aria-hidden="true">3</kbd><span class="weapon-icon" data-hud-icon="rifle"></span>
+          <span class="weapon-slot-name">AK47</span><span class="weapon-slot-ammo" aria-hidden="true">30</span>
+        </button>
+      </div>
+    </section>
+    <div class="hud-panel player-hud" aria-label="Vida e proteção">
+      <div class="vital vital-helmet"><div class="vital-label"><span class="vital-icon" data-hud-icon="helmet"></span><span class="vital-caption">Capacete</span><strong id="helmet">100%</strong></div><progress id="helmet-bar" max="100" aria-label="Integridade do capacete"></progress></div>
+      <div class="vital vital-health"><div class="vital-label"><span class="vital-icon" data-hud-icon="health"></span><span class="vital-caption">Vida</span><strong id="health">200 / 200</strong></div><progress id="hp-bar" max="200" aria-label="Vida"></progress></div>
+      <div class="vital vital-vest"><div class="vital-label"><span class="vital-icon" data-hud-icon="vest"></span><span class="vital-caption">Colete</span><strong id="vest">100%</strong></div><progress id="vest-bar" max="150" aria-label="Integridade do colete"></progress></div>
+    </div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="notice" role="status" hidden></div>
+    <p id="fullscreen-game-status" class="status hud-panel" role="status"></p>
+    <span class="hud-panel" id="dash" hidden>Deslizando</span>
+    <div id="touch" aria-label="Controles de toque">
+      <div id="stick" aria-label="Joystick">
+        <i aria-hidden="true"></i>
+        <span class="stick-direction" data-direction="up" aria-hidden="true"></span>
+        <span class="stick-direction" data-direction="right" aria-hidden="true"></span>
+        <span class="stick-direction" data-direction="down" aria-hidden="true"></span>
+        <span class="stick-direction" data-direction="left" aria-hidden="true"></span>
+      </div>
+      <div id="touch-actions"></div>
+    </div>
+    <details id="diagnostics" class="hud-panel"><summary>Rede</summary><dl id="metrics"></dl></details>
+    <section id="scoreboard" class="hud-panel" aria-labelledby="score-title" hidden>
+      <header><h2 id="score-title">Placar</h2><button type="button" id="close-score" aria-label="Fechar placar">Fechar</button></header>
+      <div id="ranking"></div>
+    </section>
+  </section>
+  <dialog id="pause">
+    <header><h2>Partida</h2></header>
+    <p id="hosting-hint"></p>
+    <label class="field">Qualidade<select id="quality"><option value="low">Baixa</option><option value="high">Alta</option></select></label>
+    <label class="field">Sensibilidade da câmera <output id="sensitivity-value" for="sensitivity">100%</output><input id="sensitivity" type="range" min="25" max="250" step="5" value="100"></label>
+    <label class="field">Volume <output id="volume-value" for="volume">35%</output><input id="volume" type="range" min="0" max="1" step=".05" value=".35"></label>
+    <button id="mute" aria-pressed="false">Silenciar</button>
+    <details class="controls-help"><summary>Controles</summary><p>WASD para mover · mouse para olhar · Ctrl alterna a corrida · Shift agacha · C desliza durante a corrida · Espaço pula · clique esquerdo ataca · clique direito mira · R recarrega · 1, 2, 3 trocam de arma · Tab abre o placar.</p><p>No celular, arraste o botão Atirar para mover a câmera enquanto dispara. Ative Correr para avançar automaticamente. Mova o joystick para cancelar ou toque em Agachar enquanto corre para deslizar. Toque em uma arma para equipá-la ou na arma equipada para recarregar.</p></details>
+    <div class="menu-actions"><button id="resume" class="primary">Voltar ao jogo</button><button id="install-app-pause" class="fullscreen-mobile" type="button" hidden>Instalar aplicativo</button><button id="copy-invite">Copiar convite</button><button id="show-score">Placar</button><button id="leave">Sair</button></div>
+    <p id="fullscreen-pause-status" class="status" role="status"></p>
+    <p id="pause-status" class="status" role="status"></p>
+  </dialog>
+  <dialog id="ended"><header><h2>Partida encerrada</h2></header><p id="ended-reason"></p><button id="return-menu" class="primary">Voltar ao menu</button></dialog>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

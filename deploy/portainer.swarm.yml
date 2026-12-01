@@ -1,0 +1,55 @@
+version: "3.9"
+
+services:
+  arena:
+    image: "${ARENA_IMAGE:?Informe a imagem da Arena no registry}"
+    environment:
+      NODE_ENV: production
+      LOBBY_HOST: "0.0.0.0"
+      LOBBY_PORT: "8080"
+      LOBBY_ORIGINS: "https://${ARENA_HOST:?Informe o domínio da Arena}"
+      ICE_STUN_URLS: "${ICE_STUN_URLS:-}"
+      ICE_TURN_URLS: "${ICE_TURN_URLS:-}"
+      ICE_TURN_SECRET: "${ICE_TURN_SECRET:-}"
+      ICE_TURN_TTL: "${ICE_TURN_TTL:-3600}"
+    networks:
+      - proxy
+    stop_grace_period: 15s
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - "node.hostname == ${ARENA_NODE:-OracleServer}"
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 256M
+        reservations:
+          memory: 64M
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: pause
+        monitor: 60s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.swarm.network=${TRAEFIK_NETWORK:-OracleGeneralNetwork}"
+        - "traefik.http.routers.arena-tatica-p2p.rule=Host(`${ARENA_HOST:?Informe o domínio da Arena}`)"
+        - "traefik.http.routers.arena-tatica-p2p.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+        - "traefik.http.routers.arena-tatica-p2p.tls=true"
+        - "traefik.http.routers.arena-tatica-p2p.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+        - "traefik.http.routers.arena-tatica-p2p.service=arena-tatica-p2p"
+        - "traefik.http.services.arena-tatica-p2p.loadbalancer.server.port=8080"
+
+networks:
+  proxy:
+    external: true
+    name: "${TRAEFIK_NETWORK:-OracleGeneralNetwork}"

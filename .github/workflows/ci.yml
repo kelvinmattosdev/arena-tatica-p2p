@@ -1,0 +1,43 @@
+name: Verificações
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=moderate
+      - name: Validar a stack do Swarm
+        env:
+          ARENA_IMAGE: arena-tatica-p2p:ci
+          ARENA_HOST: arena.example.org
+        run: docker stack config -c deploy/portainer.swarm.yml
+      - run: docker build -t arena-tatica-p2p:ci .
+      - run: npx playwright install --with-deps chromium
+      - name: Testar a imagem com WebRTC real
+        env:
+          ARENA_TEST_PRODUCTION_URL: http://127.0.0.1:8080
+        run: |
+          docker run -d --name arena -p 127.0.0.1:8080:8080 \
+            -e LOBBY_ORIGINS="$ARENA_TEST_PRODUCTION_URL" arena-tatica-p2p:ci
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 "$ARENA_TEST_PRODUCTION_URL/health"
+          npm run test:e2e -- tests/e2e/multiplayer.spec.ts -g 'sincroniza o salto'
+      - name: Logs do contêiner
+        if: failure()
+        run: docker logs arena || true
