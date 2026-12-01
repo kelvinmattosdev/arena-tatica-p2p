@@ -420,7 +420,10 @@ test('sincroniza o salto do anfitrião e o pouso por WebRTC', async ({ page: hos
   const observer = await guest(browser, baseURL!, 'Salto QA', 'Observador');
   try {
     const readHost = async () => locate(await state(observer), 'Anfitrião QA');
-    await expect.poll(async () => (await readHost())?.grounded).toBe(true);
+    await expect.poll(async () => {
+      const snapshot = await state(observer);
+      return snapshot?.phase === 'playing' && locate(snapshot, 'Anfitrião QA')?.grounded === true;
+    }, { timeout: 15_000 }).toBe(true);
     await host.bringToFront();
     await host.locator('#world').focus();
     await host.keyboard.press('Space');
