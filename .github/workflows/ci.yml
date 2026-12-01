@@ -36,7 +36,8 @@ jobs:
         run: |
           docker run -d --name arena -p 127.0.0.1:8080:8080 \
             -e LOBBY_ORIGINS="$ARENA_TEST_PRODUCTION_URL" arena-tatica-p2p:ci
-          curl --fail --retry 15 --retry-connrefused --retry-delay 1 "$ARENA_TEST_PRODUCTION_URL/health"
+          curl --fail --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 \
+            "$ARENA_TEST_PRODUCTION_URL/health"
           npm run test:e2e -- tests/e2e/multiplayer.spec.ts -g 'sincroniza o salto'
       - name: Logs do contêiner
         if: failure()
